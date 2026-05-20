@@ -1,0 +1,10 @@
+{
+  "watch": [
+    "src/main.js",
+    "src/templates/ui-build.js",
+    ".env",
+    "/Users/raajr_500278/wavemaker-docker-library/dockerFiles/wmImages/runtime/wavemaker/wavemaker-rn-preview-builder/build/server"
+  ],
+  "ext": "js,json,env,ts",
+  "exec": "node src/main.js"
+}

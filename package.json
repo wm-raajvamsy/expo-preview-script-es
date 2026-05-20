@@ -1,0 +1,21 @@
+{
+  "name": "expo-preview-scripts",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "watch": "nodemon --config nodemon.json",
+    "logs": "node -r dotenv/config src/logs.js",
+    "shell": "node -r dotenv/config src/shell.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^17.3.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
