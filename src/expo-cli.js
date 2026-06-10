@@ -280,13 +280,18 @@ class ExpoPreviewCLI {
         console.log(`Copied metro/ and metro.config.js → ${CONTAINER_CODEGEN_TEMPLATES_PATH}/`);
     }
 
-    async getBuildLogs(lines = 1000) {
+    async getRawLogLines(lines = 2000) {
         const url = new URL(BUILD_LOGS_URL.replace("${lines}", lines));
         const response = await request("GET", url.pathname, this.authCode, this.studioProjectId, {}, null, { silent: true });
         const { result } = JSON.parse(response.body);
+        return result.split("\n"); // raw lines — timestamps preserved for callers that need them
+    }
+
+    async getBuildLogs(lines = 1000) {
+        const rawLines = await this.getRawLogLines(lines);
         const stripTimestamp = line => line.replace(/^\d{2} \w{3} \d{4} \d{2}:\d{2}:\d{2},\d{3}\s+-\S+\s+(?:\S+\s+)?- /, "");
         const stripAnsi = line => line.replace(/\x1b\[[0-9;]*m/g, "");
-        const allLines = result.split("\n").map(line => stripTimestamp(line));
+        const allLines = rawLines.map(stripTimestamp);
         const marker = "-------******* Good to Go with your Node Version:";
         let lastIdx = -1;
         for (let i = allLines.length - 1; i >= 0; i--) {
