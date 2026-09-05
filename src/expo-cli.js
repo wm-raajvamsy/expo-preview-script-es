@@ -9,6 +9,8 @@ const {
     PROJECT_BASE_URL,
     COMMAND_URL,
     BUILD_LOGS_URL,
+    PROJECT_DELETE_URL,
+    PROJECT_INFO_URL,
     NODE_API_SERVER_LOCAL_PATH,
     METRO_LOCAL_PATH,
     METRO_CONFIG_LOCAL_PATH,
@@ -48,6 +50,7 @@ class ExpoPreviewCLI {
     constructor(authCode) {
         this.authCode = authCode;
         this.studioProjectId = "";
+        this.projectId = "";
         this.previewUrl = "";
     }
 
@@ -55,16 +58,33 @@ class ExpoPreviewCLI {
         return PROJECT_BASE_URL.replace("${studioProjectId}", this.studioProjectId);
     }
 
-    async openProject(projectName) {
+    async listProjects() {
         const url = new URL(PROJECT_LIST_URL);
         const response = await this._get(url.hostname, url.pathname + url.search);
-        const projects = JSON.parse(response.body);
+        return JSON.parse(response.body);
+    }
+
+    async openProject(projectName) {
+        const projects = await this.listProjects();
         const project = projects.find((p) => p.name === projectName);
         if (!project) {
             throw new Error(`Project "${projectName}" not found`);
         }
         this.studioProjectId = project.studioProjectId;
+        this.projectId = project.projectId;
         console.log("Studio project ID:", this.studioProjectId);
+        console.log("Project ID:", this.projectId);
+        return project;
+    }
+
+    async getProjectInfo(projectId, studioProjectId) {
+        const url = new URL(
+            PROJECT_INFO_URL
+                .replace("${projectId}", projectId)
+                .replace("${studioProjectId}", studioProjectId)
+        );
+        const response = await this._get(url.hostname, url.pathname + url.search);
+        return JSON.parse(response.body);
     }
 
     async deployProject() {
@@ -160,6 +180,24 @@ class ExpoPreviewCLI {
             process.stdout.write(formatOutput(response.body) + "\n");
         }
 
+        return response;
+    }
+
+    // --- Project management ---
+
+    async deleteProject(projectId, deprecateArtifacts = false) {
+        const url = new URL(
+            PROJECT_DELETE_URL
+                .replace("${projectId}", projectId)
+                .replace("${deprecateArtifacts}", String(deprecateArtifacts))
+        );
+        console.log(`Deleting project ${projectId} (deprecateArtifacts=${deprecateArtifacts})...`);
+        const response = await this._delete(url.hostname, url.pathname + url.search);
+        if (response.status === 200) {
+            console.log("Project deleted successfully");
+        } else {
+            console.warn("Project deletion returned:", response.status, response.body);
+        }
         return response;
     }
 
@@ -324,6 +362,28 @@ class ExpoPreviewCLI {
         return new Promise((resolve, reject) => {
             const req = https.request(
                 { hostname, path, method: "GET", headers: mergedHeaders },
+                (res) => {
+                    let data = "";
+                    res.on("data", (chunk) => (data += chunk));
+                    res.on("end", () => resolve({ status: res.statusCode, body: data }));
+                }
+            );
+            req.on("error", reject);
+            req.end();
+        });
+    }
+
+    _delete(hostname, path, headers = {}) {
+        const mergedHeaders = {
+            accept: "application/json, text/plain, */*",
+            "content-type": "application/json",
+            cookie: `auth_cookie=${this.authCode}`,
+            ...headers,
+        };
+
+        return new Promise((resolve, reject) => {
+            const req = https.request(
+                { hostname, path, method: "DELETE", headers: mergedHeaders },
                 (res) => {
                     let data = "";
                     res.on("data", (chunk) => (data += chunk));
